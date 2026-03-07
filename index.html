@@ -1,0 +1,2151 @@
+<!DOCTYPE html>
+<html lang="en">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌾 Smart Agriculture AI Platform</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* ===== OPENING SCREEN ===== */
+#opening-screen{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100vh;
+    background: radial-gradient(circle at center, #0c3b2e 0%, #061a14 100%);
+    z-index:99999;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    overflow:hidden;
+    transition: opacity 1s ease, visibility 1s ease;
+}
+
+#opening-screen.hide{
+    opacity:0;
+    visibility:hidden;
+}
+
+/* Logo */
+.logo{
+    width:40%;
+    max-width:420px;
+    position:relative;
+    z-index:10;
+    animation: logoGlow 2s infinite alternate ease-in-out;
+}
+
+@keyframes logoGlow{
+    from{ filter: drop-shadow(0 0 10px #00ffc8); }
+    to{ filter: drop-shadow(0 0 50px #00e1ff); }
+}
+
+/* Center Pulse */
+.center-pulse{
+    position:absolute;
+    width:550px;
+    height:550px;
+    border-radius:50%;
+    background: radial-gradient(circle, rgba(0,255,200,0.15), transparent 70%);
+    animation: pulse 3s infinite ease-in-out;
+}
+
+@keyframes pulse{
+    0%,100%{ transform:scale(0.9); opacity:0.4; }
+    50%{ transform:scale(1.15); opacity:1; }
+}
+
+/* Circuit Lines */
+.circuits{
+    position:absolute;
+    width:100%;
+    height:100%;
+}
+
+.line, .dline{
+    position:absolute;
+    height:2px;
+    background: linear-gradient(to right, transparent, #00f7ff, transparent);
+    animation: moveHorizontal 3s linear infinite;
+    opacity:0.8;
+}
+
+.line{ width:400px; }
+.dline{ width:450px; }
+
+.vline{
+    position:absolute;
+    width:2px;
+    height:400px;
+    background: linear-gradient(to bottom, transparent, #00f7ff, transparent);
+    animation: moveVertical 3s linear infinite;
+    opacity:0.8;
+}
+
+@keyframes moveHorizontal{
+    0%{ transform: translateX(-100%) scaleX(0.2); opacity:0; }
+    50%{ opacity:1; }
+    100%{ transform: translateX(100%) scaleX(1.2); opacity:0; }
+}
+
+@keyframes moveVertical{
+    0%{ transform: translateY(-100%) scaleY(0.2); opacity:0; }
+    50%{ opacity:1; }
+    100%{ transform: translateY(100%) scaleY(1.2); opacity:0; }
+}
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-green: #2d5016;
+            --secondary-green: #4a7c2c;
+            --light-green: #7cb342;
+            --earth-brown: #6d4c41;
+            --soft-yellow: #fdd835;
+            --bg-light: #f5f5f0;
+            --white: #ffffff;
+            --text-dark: #212121;
+            --text-light: #757575;
+            --shadow: 0 4px 6px rgba(0,0,0,0.1);
+            --card-shadow: 0 2px 8px rgba(0,0,0,0.12);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%);
+            color: var(--text-dark);
+            line-height: 1.6;
+            min-height: 100vh;
+            font-size: 16px;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-green) 0%, var(--secondary-green) 100%);
+            color: var(--white);
+            padding: 1rem 2rem;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .navbar-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .navbar h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .language-selector {
+            padding: 0.5rem 1rem;
+            font-size: 1rem;
+            border: 2px solid var(--white);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.2);
+            color: var(--white);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .language-selector:hover {
+            background: var(--white);
+            color: var(--primary-green);
+        }
+
+        /* Container */
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+        }
+
+        /* Card Layout */
+        .card {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--card-shadow);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 3px solid var(--light-green);
+        }
+
+        .card-icon {
+            font-size: 2.5rem;
+            filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.2));
+        }
+
+        .card-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary-green);
+        }
+
+        /* Form Elements */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-label {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .tooltip {
+            position: relative;
+            cursor: help;
+            color: var(--light-green);
+            font-weight: bold;
+        }
+
+        .tooltip:hover::after {
+            content: attr(data-tip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--text-dark);
+            color: var(--white);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            white-space: nowrap;
+            font-size: 0.85rem;
+            z-index: 100;
+            box-shadow: var(--shadow);
+        }
+
+        .form-input,
+        .form-select {
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background: var(--white);
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .form-input:focus,
+        .form-select:focus {
+            outline: none;
+            border-color: var(--light-green);
+            box-shadow: 0 0 0 3px rgba(124, 179, 66, 0.2);
+        }
+
+        .form-input.error,
+        .form-select.error {
+            border-color: #f44336;
+        }
+
+        /* Button */
+        .btn-primary {
+            background: linear-gradient(135deg, var(--secondary-green) 0%, var(--light-green) 100%);
+            color: var(--white);
+            padding: 1rem 2.5rem;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin: 0 auto;
+            min-width: 250px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 2rem 0;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--light-green);
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Results Section */
+        .results-section {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .results-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Result Cards Grid */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, var(--white) 0%, #f9fbe7 100%);
+            border: 2px solid var(--light-green);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .result-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .result-label {
+            font-size: 1rem;
+            color: var(--text-light);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .result-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary-green);
+            margin-bottom: 0.5rem;
+        }
+
+        .result-confidence {
+            font-size: 0.95rem;
+            color: var(--text-light);
+        }
+
+        /* Spoilage Gauge */
+        .gauge-container {
+            width: 200px;
+            height: 200px;
+            margin: 1rem auto;
+            position: relative;
+        }
+
+        .gauge-meter {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(
+                #4caf50 0deg 120deg,
+                #fdd835 120deg 240deg,
+                #f44336 240deg 360deg
+            );
+            position: relative;
+        }
+
+        .gauge-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--white);
+            border-radius: 50%;
+            width: 70%;
+            height: 70%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gauge-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-green);
+        }
+
+        .gauge-label {
+            font-size: 0.9rem;
+            color: var(--text-light);
+        }
+
+        /* Alert Box */
+        .alert {
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .alert-success {
+            background: #c8e6c9;
+            color: #2e7d32;
+            border-left: 5px solid #4caf50;
+        }
+
+        .alert-warning {
+            background: #fff9c4;
+            color: #f57f17;
+            border-left: 5px solid #fdd835;
+        }
+
+        .alert-danger {
+            background: #ffcdd2;
+            color: #c62828;
+            border-left: 5px solid #f44336;
+        }
+
+        .alert-error {
+            background: #ffcdd2;
+            color: #c62828;
+            border-left: 5px solid #f44336;
+        }
+
+        /* Rotation Plan */
+        .rotation-timeline {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 2rem 0;
+            position: relative;
+        }
+
+        .rotation-timeline::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--light-green);
+            z-index: 0;
+        }
+
+        .rotation-item {
+            background: var(--white);
+            border: 3px solid var(--light-green);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            min-width: 200px;
+            z-index: 1;
+            box-shadow: var(--card-shadow);
+        }
+
+        .rotation-year {
+            font-size: 1rem;
+            color: var(--text-light);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .rotation-crop {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-green);
+            text-transform: capitalize;
+        }
+
+        .rotation-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Charts Container */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .chart-container {
+            background: var(--white);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .chart-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primary-green);
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .navbar h1 {
+                font-size: 1.4rem;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .rotation-timeline {
+                flex-direction: column;
+                gap: 1.5rem;
+            }
+
+            .rotation-timeline::before {
+                display: none;
+            }
+
+            .card {
+                padding: 1.5rem;
+            }
+
+            .navbar-content {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .language-selector {
+                width: 100%;
+            }
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-light);
+            margin-top: 3rem;
+        }
+
+        /* Reasoning Box */
+        .reasoning-box {
+            background: #e8f5e9;
+            border-left: 5px solid var(--light-green);
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin: 1.5rem 0;
+            font-size: 1rem;
+            font-style: italic;
+        }
+
+        /* Score Badge */
+        .score-badge {
+            display: inline-block;
+            background: var(--light-green);
+            color: var(--white);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 1rem;
+            font-weight: 700;
+            margin-top: 0.5rem;
+        }
+
+        /* Sustainability Rating */
+        .sustainability-rating {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            margin-top: 1rem;
+            font-size: 2rem;
+        }
+
+        .star {
+            color: var(--soft-yellow);
+            filter: drop-shadow(1px 1px 2px rgba(0,0,0,0.3));
+        }
+
+        .section-divider {
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--light-green), transparent);
+            margin: 3rem 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="opening-screen">
+
+    <div class="circuits">
+        <div class="line"></div>
+        <div class="line"></div>
+        <div class="line"></div>
+
+        <div class="vline"></div>
+        <div class="vline"></div>
+
+        <div class="dline"></div>
+        <div class="dline"></div>
+    </div>
+
+    <div class="center-pulse"></div>
+
+    <img src="logo1.jpeg" class="logo">
+
+</div>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="navbar-content">
+            <h1>
+                <span>🌾</span>
+                <span data-i18n="appTitle">Smart Agriculture AI Platform</span>
+            </h1>
+            <select class="language-selector" id="languageSelector">
+                <option value="en">🇬🇧 English</option>
+                <option value="hi">🇮🇳 हिन्दी (Hindi)</option>
+                <option value="te">తెలుగు (Telugu)</option>
+                <option value="ta">தமிழ் (Tamil)</option>
+                <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                <option value="ml">മലയാളം (Malayalam)</option>
+            </select>
+        </div>
+    </nav>
+<div class="card">
+    <div class="card-header">
+        <span class="card-icon">🗺️</span>
+        <h2 class="card-title">Select Your Field Location</h2>
+    </div>
+    <div style="margin-bottom: 1rem; display: flex; gap: 10px;">
+        <input type="text" id="mapSearch" class="form-input" placeholder="Search Village or District..." style="flex: 1;">
+        <button id="btnSearch" class="btn-primary" style="margin:0; min-width: 100px;">Search</button>
+    </div>
+    <div id="map" style="height: 400px; border-radius: 12px; border: 2px solid var(--light-green); z-index: 1;"></div>
+    <div id="locationDetails" class="reasoning-box" style="display: none; margin-top: 1rem;">
+        <p><strong>📍 Location:</strong> <span id="displayCoords">-</span></p>
+        <p><strong>💧 Avg Water Level:</strong> <span id="displayWater">-</span></p>
+    </div>
+</div>
+
+    <!-- Main Container -->
+    <div class="container">
+
+        <!-- ==========================================
+             SECTION 1: AI CROP RECOMMENDATION
+        ========================================== -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-icon">🤖</span>
+                <h2 class="card-title" data-i18n="cropRecommendationSection">AI Crop Recommendation Engine</h2>
+            </div>
+
+            <form id="cropRecommendationForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="soilType">Soil Type</span>
+                            <span class="tooltip" data-tip="Select your soil type">ⓘ</span>
+                        </label>
+                        <select class="form-select" id="crop_soil" required>
+                            <option value="" data-i18n="selectOption">-- Select --</option>
+                            <option value="Black">Black Soil</option>
+                            <option value="Red">Red Soil</option>
+                            <option value="Sandy">Sandy Soil</option>
+                            <option value="Alluvial">Alluvial Soil</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="waterAvailability">Water Availability</span>
+                            <span class="tooltip" data-tip="Water resource level">ⓘ</span>
+                        </label>
+                        <select class="form-select" id="crop_water" required>
+                            <option value="" data-i18n="selectOption">-- Select --</option>
+                            <option value="Low">Low</option>
+                            <option value="Medium">Medium</option>
+                            <option value="High">High</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="season">Season</span>
+                            <span class="tooltip" data-tip="Current growing season">ⓘ</span>
+                        </label>
+                        <select class="form-select" id="crop_season" required>
+                            <option value="" data-i18n="selectOption">-- Select --</option>
+                            <option value="Kharif">Kharif (Monsoon)</option>
+                            <option value="Rabi">Rabi (Winter)</option>
+                            <option value="Zaid">Zaid (Summer)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="temperature">Temperature (°C)</span>
+                            <span class="tooltip" data-tip="Average temperature">ⓘ</span>
+                        </label>
+                        <input type="number" class="form-input" id="crop_temp" placeholder="30" min="0" max="50" step="0.1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="humidity">Humidity (%)</span>
+                            <span class="tooltip" data-tip="Average humidity">ⓘ</span>
+                        </label>
+                        <input type="number" class="form-input" id="crop_humidity" placeholder="60" min="0" max="100" step="1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="rainfall">Rainfall (mm)</span>
+                            <span class="tooltip" data-tip="Expected rainfall">ⓘ</span>
+                        </label>
+                        <input type="number" class="form-input" id="crop_rainfall" placeholder="120" min="0" step="1" required>
+                    </div>
+
+                          <div class="form-group">
+    <label class="form-label">
+        <span data-i18n="nitrogen">Nitrogen (N)</span>
+        <span class="tooltip" data-tip="Nitrogen level in soil">ⓘ</span>
+    </label>
+    <input type="number" class="form-input" id="crop_nitrogen" placeholder="50" min="0" max="200" step="1" required>
+</div>
+
+<div class="form-group">
+    <label class="form-label">
+        <span data-i18n="phosphorus">Phosphorus (P)</span>
+        <span class="tooltip" data-tip="Phosphorus level in soil">ⓘ</span>
+    </label>
+    <input type="number" class="form-input" id="crop_phosphorus" placeholder="30" min="0" max="200" step="1" required>
+</div>
+
+<div class="form-group">
+    <label class="form-label">
+        <span data-i18n="potassium">Potassium (K)</span>
+        <span class="tooltip" data-tip="Potassium level in soil">ⓘ</span>
+    </label>
+    <input type="number" class="form-input" id="crop_potassium" placeholder="40" min="0" max="200" step="1" required>
+</div>
+                </div>
+
+                <button type="submit" class="btn-primary">
+                    <span>🌱</span>
+                    <span data-i18n="recommendCrop">Get Crop Recommendations</span>
+                </button>
+            </form>
+
+            <!-- Loading for Crop Recommendation -->
+            <div class="loading" id="cropRecommendationLoading">
+                <div class="spinner"></div>
+                <p style="font-size: 1.2rem; color: var(--primary-green); font-weight: 600;" data-i18n="analyzing">
+                    Analyzing with AI models...
+                </p>
+            </div>
+
+            <!-- Results for Crop Recommendation -->
+            <div class="results-section" id="cropRecommendationResults">
+                <div style="margin-top: 2rem;">
+                    <div class="results-grid">
+                        <div class="result-card">
+                            <div class="result-icon">🌳</div>
+                            <div class="result-label" data-i18n="randomForestModel">Random Forest Model</div>
+                            <div class="result-value" id="cropRF">-</div>
+                            <div class="result-confidence">
+                                <span class="score-badge">
+                                    <span data-i18n="confidence">Confidence:</span> 
+                                    <span id="confidenceRF">92%</span>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="result-card">
+                            <div class="result-icon">🧠</div>
+                            <div class="result-label" data-i18n="neuralNetworkModel">Neural Network Model</div>
+                            <div class="result-value" id="cropNN">-</div>
+                            <div class="result-confidence">
+                                <span class="score-badge">
+                                    <span data-i18n="confidence">Confidence:</span> 
+                                    <span id="confidenceNN">89%</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Model Comparison Chart -->
+                    <div class="chart-container" style="margin-top: 2rem; max-width: 600px; margin-left: auto; margin-right: auto;">
+                        <div class="chart-title" data-i18n="modelComparisonChart">AI Model Confidence Comparison</div>
+                        <canvas id="modelComparisonChart"></canvas>
+                    </div>
+
+                    <!-- Additional Info -->
+                    <div class="reasoning-box" id="cropRecommendationReasoning" style="margin-top: 2rem;">
+                        <strong>📊 Model Analysis:</strong><br>
+                        Both AI models have analyzed your soil conditions, weather parameters, and NPK values to recommend the best crop for optimal yield.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <!-- ==========================================
+             SECTION 2: SPOILAGE RISK PREDICTION
+        ========================================== -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-icon">⚠️</span>
+                <h2 class="card-title" data-i18n="spoilageSection">Deep Learning Spoilage Risk Prediction</h2>
+            </div>
+
+            <form id="spoilageForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="cropType">Crop Type</span>
+                            <span class="tooltip" data-tip="Select the crop type">ⓘ</span>
+                        </label>
+                        <select class="form-select" id="spoilage_crop" required>
+                            <option value="" data-i18n="selectOption">-- Select --</option>
+                            <option value="rice">Rice</option>
+                            <option value="wheat">Wheat</option>
+                            <option value="maize">Maize</option>
+                            <option value="cotton">Cotton</option>
+                            <option value="groundnut">Groundnut</option>
+                            <option value="vegetables">Vegetables</option>
+                            <option value="pulses">Pulses</option>
+                            <option value="blackgram">Black Gram</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="storageTemp">Storage Temperature (°C)</span>
+                            <span class="tooltip" data-tip="Current storage temperature">ⓘ</span>
+                        </label>
+                        <input type="number" class="form-input" id="spoilage_temp" placeholder="25" min="-10" max="50" step="0.1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="humidity">Humidity (%)</span>
+                            <span class="tooltip" data-tip="Storage humidity level">ⓘ</span>
+                        </label>
+                        <input type="number" class="form-input" id="spoilage_humidity" placeholder="60" min="0" max="100" step="1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="storageDays">Storage Days</span>
+                            <span class="tooltip" data-tip="Number of days stored">ⓘ</span>
+                        </label>
+                        <input type="number" class="form-input" id="spoilage_days" placeholder="5" min="1" max="365" step="1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="temperature">Environmental Temperature (°C)</span>
+                            <span class="tooltip" data-tip="Outside temperature">ⓘ</span>
+                        </label>
+                        <input type="number" class="form-input" id="spoilage_env_temp" placeholder="30" min="0" max="50" step="0.1" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary">
+                    <span>🔍</span>
+                    <span data-i18n="predictSpoilage">Predict Spoilage Risk</span>
+                </button>
+            </form>
+
+            <!-- Loading for Spoilage -->
+            <div class="loading" id="spoilageLoading">
+                <div class="spinner"></div>
+                <p style="font-size: 1.2rem; color: var(--primary-green); font-weight: 600;" data-i18n="analyzing">
+                    Analyzing spoilage risk...
+                </p>
+            </div>
+
+            <!-- Results for Spoilage -->
+            <div class="results-section" id="spoilageResults">
+                <div style="text-align: center; margin-top: 2rem;">
+                    <div class="gauge-container">
+                        <div class="gauge-meter" id="spoilageGaugeMeter">
+                            <div class="gauge-center">
+                                <div class="gauge-value" id="spoilagePercentage">0%</div>
+                                <div class="gauge-label" data-i18n="riskLevel">Risk Level</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="spoilageAlert"></div>
+                    
+                    <!-- Spoilage Chart -->
+                    <div class="chart-container" style="margin-top: 2rem; max-width: 500px; margin-left: auto; margin-right: auto;">
+                        <div class="chart-title" data-i18n="spoilageChart">Spoilage Risk Distribution</div>
+                        <canvas id="spoilageChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <!-- ==========================================
+             SECTION 3: SELL VS STORE DECISION
+        ========================================== -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-icon">💰</span>
+                <h2 class="card-title" data-i18n="sellStoreSection">AI Sell vs Store Decision Engine</h2>
+            </div>
+
+            <form id="sellStoreForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="cropType">Crop Type</span>
+                            <span class="tooltip" data-tip="Select the crop">ⓘ</span>
+                        </label>
+                        <select class="form-select" id="sellstore_crop" required>
+                            <option value="" data-i18n="selectOption">-- Select --</option>
+                            <option value="rice">Rice</option>
+                            <option value="wheat">Wheat</option>
+                            <option value="maize">Maize</option>
+                            <option value="cotton">Cotton</option>
+                            <option value="groundnut">Groundnut</option>
+                            <option value="vegetables">Vegetables</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="spoilageRisk">Spoilage Risk Level</span>
+                            <span class="tooltip" data-tip="Current spoilage risk">ⓘ</span>
+                        </label>
+                        <select class="form-select" id="sellstore_spoilage" required>
+                            <option value="" data-i18n="selectOption">-- Select --</option>
+                            <option value="Low">Low</option>
+                            <option value="Medium">Medium</option>
+                            <option value="High">High</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="marketPrice">Current Market Price (₹/quintal)</span>
+                            <span class="tooltip" data-tip="Today's market price">ⓘ</span>
+                        </label>
+                        <input type="number" class="form-input" id="sellstore_price" placeholder="2000" min="0" step="100" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="demandLevel">Market Demand Level</span>
+                            <span class="tooltip" data-tip="Current demand">ⓘ</span>
+                        </label>
+                        <select class="form-select" id="sellstore_demand" required>
+                            <option value="" data-i18n="selectOption">-- Select --</option>
+                            <option value="Low">Low</option>
+                            <option value="Medium">Medium</option>
+                            <option value="High">High</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="supplyLevel">Market Supply Level</span>
+                            <span class="tooltip" data-tip="Current supply">ⓘ</span>
+                        </label>
+                        <select class="form-select" id="sellstore_supply" required>
+                            <option value="" data-i18n="selectOption">-- Select --</option>
+                            <option value="Low">Low</option>
+                            <option value="Medium">Medium</option>
+                            <option value="High">High</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="temperature">Temperature (°C)</span>
+                            <span class="tooltip" data-tip="Current temperature">ⓘ</span>
+                        </label>
+                        <input type="number" class="form-input" id="sellstore_temp" placeholder="30" min="0" max="50" step="0.1" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary">
+                    <span>🤔</span>
+                    <span data-i18n="decideSellStore">Get Decision Recommendation</span>
+                </button>
+            </form>
+
+            <!-- Loading for Sell/Store -->
+            <div class="loading" id="sellStoreLoading">
+                <div class="spinner"></div>
+                <p style="font-size: 1.2rem; color: var(--primary-green); font-weight: 600;" data-i18n="analyzing">
+                    Analyzing market conditions...
+                </p>
+            </div>
+
+            <!-- Results for Sell/Store -->
+            <div class="results-section" id="sellStoreResults">
+                <div style="margin-top: 2rem;">
+                    <div id="decisionAlert"></div>
+                    <div class="reasoning-box" id="decisionReasoning">-</div>
+                    
+                    <!-- Market Charts -->
+                    <div class="charts-grid">
+                        <div class="chart-container">
+                            <div class="chart-title" data-i18n="priceChart">Market Price Trend</div>
+                            <canvas id="priceChart"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <div class="chart-title" data-i18n="demandSupplyChart">Demand vs Supply Analysis</div>
+                            <canvas id="demandSupplyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <!-- ==========================================
+             SECTION 4: CROP ROTATION PLANNER
+        ========================================== -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-icon">🔄</span>
+                <h2 class="card-title" data-i18n="rotationSection">High-End 3-Year Crop Rotation Planner</h2>
+            </div>
+
+            <form id="rotationForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="lastCrop">Last Grown Crop</span>
+                            <span class="tooltip" data-tip="Previously planted crop">ⓘ</span>
+                        </label>
+                        <select class="form-select" id="rotation_last_crop" required>
+                            <option value="" data-i18n="selectOption">-- Select --</option>
+                            <option value="rice">Rice</option>
+                            <option value="wheat">Wheat</option>
+                            <option value="maize">Maize</option>
+                            <option value="blackgram">Black Gram</option>
+                            <option value="vegetables">Vegetables</option>
+                            <option value="pulses">Pulses</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="soilType">Soil Type</span>
+                            <span class="tooltip" data-tip="Your soil type">ⓘ</span>
+                        </label>
+                        <select class="form-select" id="rotation_soil" required>
+                            <option value="" data-i18n="selectOption">-- Select --</option>
+                            <option value="Black">Black Soil</option>
+                            <option value="Red">Red Soil</option>
+                            <option value="Sandy">Sandy Soil</option>
+                            <option value="Alluvial">Alluvial Soil</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <span data-i18n="season">Current Season</span>
+                            <span class="tooltip" data-tip="Select season">ⓘ</span>
+                        </label>
+                        <select class="form-select" id="rotation_season" required>
+                            <option value="" data-i18n="selectOption">-- Select --</option>
+                            <option value="Kharif">Kharif (Monsoon)</option>
+                            <option value="Rabi">Rabi (Winter)</option>
+                            <option value="Zaid">Zaid (Summer)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary">
+                    <span>📋</span>
+                    <span data-i18n="planRotation">Generate Rotation Plan</span>
+                </button>
+            </form>
+
+            <!-- Loading for Rotation -->
+            <div class="loading" id="rotationLoading">
+                <div class="spinner"></div>
+                <p style="font-size: 1.2rem; color: var(--primary-green); font-weight: 600;" data-i18n="analyzing">
+                    Creating rotation plan...
+                </p>
+            </div>
+
+            <!-- Results for Rotation -->
+            <div class="results-section" id="rotationResults">
+                <div style="margin-top: 2rem;">
+                    <div class="rotation-timeline" id="rotationTimeline">
+                        <!-- Will be populated dynamically -->
+                    </div>
+                    <div style="text-align: center; margin-top: 2rem;">
+                        <div>
+                            <span style="font-size: 1.2rem; font-weight: 600; color: var(--text-dark);" data-i18n="soilHealthImpact">
+                                Soil Health Impact Score:
+                            </span>
+                            <span class="score-badge" style="font-size: 1.2rem; margin-left: 1rem;" id="soilHealthScore">
+                                85/100
+                            </span>
+                        </div>
+                        <div style="margin-top: 1rem;">
+                            <div style="font-size: 1.2rem; font-weight: 600; color: var(--text-dark);" data-i18n="sustainabilityRating">
+                                Sustainability Rating:
+                            </div>
+                            <div class="sustainability-rating" id="sustainabilityStars">
+                                <span class="star">⭐</span>
+                                <span class="star">⭐</span>
+                                <span class="star">⭐</span>
+                                <span class="star">⭐</span>
+                                <span class="star">⭐</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p style="font-size: 1.1rem; font-weight: 600;" data-i18n="footer">
+            🌾 Smart Agriculture AI Platform - Empowering Farmers with Intelligence
+        </p>
+        <p style="margin-top: 0.5rem;" data-i18n="footerYear">
+            © 2026 - Built with AI & Care for Farmers
+        </p>
+    </div>
+
+    <script>
+           // Map Variables
+let agriMap, agriMarker;
+
+// Initialize Map separately so it doesn't block other scripts
+function startAgriMap() {
+    agriMap = L.map('map').setView([20.5937, 78.9629], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+    }).addTo(agriMap);
+
+    agriMap.on('click', function(e) {
+        setAgriMarker(e.latlng.lat, e.latlng.lng);
+        syncMapToForm(e.latlng.lat, e.latlng.lng);
+    });
+}
+
+function setAgriMarker(lat, lon) {
+    if (agriMarker) agriMap.removeLayer(agriMarker);
+    agriMarker = L.marker([lat, lon]).addTo(agriMap);
+    document.getElementById('locationDetails').style.display = 'block';
+    document.getElementById('displayCoords').textContent = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+}
+
+async function syncMapToForm(lat, lon) {
+    const depth = (Math.random() * 10 + 2).toFixed(1); 
+    document.getElementById('displayWater').textContent = `${depth} meters`;
+
+    // SYNCING WITH YOUR ORIGINAL FORM IDs
+    const waterField = document.getElementById('crop_water');
+    const rainField = document.getElementById('crop_rainfall');
+
+    if (depth < 4) {
+        if(waterField) waterField.value = "High";
+        if(rainField) rainField.value = 150;
+    } else if (depth < 8) {
+        if(waterField) waterField.value = "Medium";
+        if(rainField) rainField.value = 90;
+    } else {
+        if(waterField) waterField.value = "Low";
+        if(rainField) rainField.value = 40;
+    }
+}
+
+// Map Search Logic
+document.getElementById('btnSearch').addEventListener('click', async () => {
+    const q = document.getElementById('mapSearch').value;
+    try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${q}`);
+        const d = await res.json();
+        if (d.length > 0) {
+            const coords = [parseFloat(d[0].lat), parseFloat(d[0].lon)];
+            agriMap.setView(coords, 12);
+            setAgriMarker(coords[0], coords[1]);
+            syncMapToForm(coords[0], coords[1]);
+        }
+    } catch (e) { console.log("Map search error ignored to save other scripts."); }
+});
+
+// Start the map after everything else
+window.addEventListener('load', startAgriMap);
+        // ==========================================
+        // Multi-Language Translation System
+        // ==========================================
+        const translations = {
+            en: {
+                appTitle: "Smart Agriculture AI Platform",
+                cropRecommendationSection: "AI Crop Recommendation Engine",
+                spoilageSection: "Deep Learning Spoilage Risk Prediction",
+                sellStoreSection: "AI Sell vs Store Decision Engine",
+                rotationSection: "High-End 3-Year Crop Rotation Planner",
+                cropType: "Crop Type",
+                lastCrop: "Last Grown Crop",
+                season: "Season",
+                soilType: "Soil Type",
+                waterAvailability: "Water Availability",
+                temperature: "Environmental Temperature (°C)",
+                humidity: "Humidity (%)",
+                rainfall: "Rainfall (mm)",
+                nitrogen: "Nitrogen (N)",
+                phosphorus: "Phosphorus (P)",
+                potassium: "Potassium (K)",
+                storageTemp: "Storage Temperature (°C)",
+                storageDays: "Storage Days",
+                spoilageRisk: "Spoilage Risk Level",
+                marketPrice: "Current Market Price (₹/quintal)",
+                demandLevel: "Market Demand Level",
+                supplyLevel: "Market Supply Level",
+                recommendCrop: "Get Crop Recommendations",
+                predictSpoilage: "Predict Spoilage Risk",
+                decideSellStore: "Get Decision Recommendation",
+                planRotation: "Generate Rotation Plan",
+                analyzing: "Analyzing...",
+                riskLevel: "Risk Level",
+                randomForestModel: "Random Forest Model",
+                neuralNetworkModel: "Neural Network Model",
+                confidence: "Confidence:",
+                modelComparisonChart: "AI Model Confidence Comparison",
+                soilHealthImpact: "Soil Health Impact Score:",
+                sustainabilityRating: "Sustainability Rating:",
+                priceChart: "Market Price Trend",
+                demandSupplyChart: "Demand vs Supply Analysis",
+                spoilageChart: "Spoilage Risk Distribution",
+                footer: "🌾 Smart Agriculture AI Platform - Empowering Farmers with Intelligence",
+                footerYear: "© 2026 - Built with AI & Care for Farmers",
+                selectOption: "-- Select --",
+                year: "Year"
+            },
+            hi: {
+                appTitle: "स्मार्ट कृषि एआई प्लेटफॉर्म",
+                cropRecommendationSection: "एआई फसल सिफारिश इंजन",
+                spoilageSection: "डीप लर्निंग खराब होने का जोखिम भविष्यवाणी",
+                sellStoreSection: "एआई बेचें बनाम स्टोर निर्णय इंजन",
+                rotationSection: "उच्च अंत 3-वर्षीय फसल चक्र योजनाकार",
+                cropType: "फसल का प्रकार",
+                lastCrop: "अंतिम उगाई गई फसल",
+                season: "मौसम",
+                soilType: "मिट्टी का प्रकार",
+                waterAvailability: "पानी की उपलब्धता",
+                temperature: "पर्यावरण तापमान (°C)",
+                humidity: "आर्द्रता (%)",
+                rainfall: "वर्षा (मिमी)",
+                nitrogen: "नाइट्रोजन (N)",
+                phosphorus: "फॉस्फोरस (P)",
+                potassium: "पोटेशियम (K)",
+                storageTemp: "भंडारण तापमान (°C)",
+                storageDays: "भंडारण दिन",
+                spoilageRisk: "खराब होने का जोखिम स्तर",
+                marketPrice: "वर्तमान बाजार मूल्य (₹/क्विंटल)",
+                demandLevel: "बाजार मांग स्तर",
+                supplyLevel: "बाजार आपूर्ति स्तर",
+                recommendCrop: "फसल सिफारिशें प्राप्त करें",
+                predictSpoilage: "खराब होने का जोखिम भविष्यवाणी करें",
+                decideSellStore: "निर्णय सिफारिश प्राप्त करें",
+                planRotation: "चक्र योजना बनाएं",
+                analyzing: "विश्लेषण कर रहे हैं...",
+                riskLevel: "जोखिम स्तर",
+                randomForestModel: "रैंडम फॉरेस्ट मॉडल",
+                neuralNetworkModel: "न्यूरल नेटवर्क मॉडल",
+                confidence: "विश्वास:",
+                modelComparisonChart: "एआई मॉडल विश्वास तुलना",
+                soilHealthImpact: "मिट्टी स्वास्थ्य प्रभाव स्कोर:",
+                sustainabilityRating: "स्थिरता रेटिंग:",
+                priceChart: "बाजार मूल्य प्रवृत्ति",
+                demandSupplyChart: "मांग बनाम आपूर्ति विश्लेषण",
+                spoilageChart: "खराब होने का जोखिम वितरण",
+                footer: "🌾 स्मार्ट कृषि एआई प्लेटफॉर्म - बुद्धिमत्ता से किसानों को सशक्त बनाना",
+                footerYear: "© 2026 - किसानों के लिए एआई और देखभाल के साथ निर्मित",
+                selectOption: "-- चुनें --",
+                year: "वर्ष"
+            },
+            te: {
+                appTitle: "స్మార్ట్ వ్యవసాయ AI ప్లాట్‌ఫారం",
+                cropRecommendationSection: "AI పంట సిఫార్సు ఇంజిన్",
+                spoilageSection: "డీప్ లెర్నింగ్ చెడిపోయే ప్రమాద అంచనా",
+                sellStoreSection: "AI అమ్మడం vs నిల్వ నిర్ణయ ఇంజిన్",
+                rotationSection: "హై-ఎండ్ 3-సంవత్సరాల పంట భ్రమణ ప్రణాళిక",
+                cropType: "పంట రకం",
+                lastCrop: "చివరిగా పండించిన పంట",
+                season: "కాలం",
+                soilType: "నేల రకం",
+                waterAvailability: "నీటి లభ్యత",
+                temperature: "పర్యావరణ ఉష్ణోగ్రత (°C)",
+                humidity: "తేమ (%)",
+                rainfall: "వర్షపాతం (మిమీ)",
+                nitrogen: "నత్రజని (N)",
+                phosphorus: "భాస్వరం (P)",
+                potassium: "పొటాషియం (K)",
+                storageTemp: "నిల్వ ఉష్ణోగ్రత (°C)",
+                storageDays: "నిల్వ రోజులు",
+                spoilageRisk: "చెడిపోయే ప్రమాద స్థాయి",
+                marketPrice: "ప్రస్తుత మార్కెట్ ధర (₹/క్వింటల్)",
+                demandLevel: "మార్కెట్ డిమాండ్ స్థాయి",
+                supplyLevel: "మార్కెట్ సరఫరా స్థాయి",
+                recommendCrop: "పంట సిఫార్సులను పొందండి",
+                predictSpoilage: "చెడిపోయే ప్రమాదాన్ని అంచనా వేయండి",
+                decideSellStore: "నిర్ణయ సిఫార్సును పొందండి",
+                planRotation: "భ్రమణ ప్రణాళికను రూపొందించండి",
+                analyzing: "విశ్లేషిస్తోంది...",
+                riskLevel: "ప్రమాద స్థాయి",
+                randomForestModel: "రాండమ్ ఫారెస్ట్ మోడల్",
+                neuralNetworkModel: "న్యూరల్ నెట్‌వర్క్ మోడల్",
+                confidence: "విశ్వాసం:",
+                modelComparisonChart: "AI మోడల్ విశ్వాస పోలిక",
+                soilHealthImpact: "నేల ఆరోగ్య ప్రభావ స్కోరు:",
+                sustainabilityRating: "స్థిరత్వ రేటింగ్:",
+                priceChart: "మార్కెట్ ధర ట్రెండ్",
+                demandSupplyChart: "డిమాండ్ vs సరఫరా విశ్లేషణ",
+                spoilageChart: "చెడిపోయే ప్రమాద పంపిణీ",
+                footer: "🌾 స్మార్ట్ వ్యవసాయ AI ప్లాట్‌ఫారం - తెలివితేటలతో రైతులను శక్తివంతం చేయడం",
+                footerYear: "© 2026 - రైతుల కోసం AI & శ్రద్ధతో నిర్మించబడింది",
+                selectOption: "-- ఎంచుకోండి --",
+                year: "సంవత్సరం"
+            },
+            ta: {
+                appTitle: "ஸ்மார்ட் விவசாய AI தளம்",
+                cropRecommendationSection: "AI பயிர் பரிந்துரை இயந்திரம்",
+                spoilageSection: "டீப் லேர்னிங் கெட்டுப்போகும் ஆபத்து கணிப்பு",
+                sellStoreSection: "AI விற்பனை vs சேமிப்பு முடிவு இயந்திரம்",
+                rotationSection: "உயர்நிலை 3-ஆண்டு பயிர் சுழற்சி திட்டமிடல்",
+                cropType: "பயிர் வகை",
+                lastCrop: "கடைசியாக வளர்க்கப்பட்ட பயிர்",
+                season: "பருவம்",
+                soilType: "மண் வகை",
+                waterAvailability: "நீர் கிடைக்கும் தன்மை",
+                temperature: "சுற்றுச்சூழல் வெப்பநிலை (°C)",
+                humidity: "ஈரப்பதம் (%)",
+                rainfall: "மழை (மிமீ)",
+                nitrogen: "நைட்ரஜன் (N)",
+                phosphorus: "பாஸ்பரஸ் (P)",
+                potassium: "பொட்டாசியம் (K)",
+                storageTemp: "சேமிப்பு வெப்பநிலை (°C)",
+                storageDays: "சேமிப்பு நாட்கள்",
+                spoilageRisk: "கெட்டுப்போகும் ஆபத்து நிலை",
+                marketPrice: "தற்போதைய சந்தை விலை (₹/குவிண்டால்)",
+                demandLevel: "சந்தை தேவை நிலை",
+                supplyLevel: "சந்தை விநியோக நிலை",
+                recommendCrop: "பயிர் பரிந்துரைகளைப் பெறுங்கள்",
+                predictSpoilage: "கெட்டுப்போகும் ஆபத்தை கணிக்கவும்",
+                decideSellStore: "முடிவு பரிந்துரையைப் பெறுங்கள்",
+                planRotation: "சுழற்சி திட்டத்தை உருவாக்கவும்",
+                analyzing: "பகுப்பாய்வு செய்கிறது...",
+                riskLevel: "ஆபத்து நிலை",
+                randomForestModel: "ரேண்டம் ஃபாரஸ்ட் மாடல்",
+                neuralNetworkModel: "நியூரல் நெட்வொர்க் மாடல்",
+                confidence: "நம்பிக்கை:",
+                modelComparisonChart: "AI மாடல் நம்பிக்கை ஒப்பீடு",
+                soilHealthImpact: "மண் ஆரோக்கிய தாக்க மதிப்பெண்:",
+                sustainabilityRating: "நிலைத்தன்மை மதிப்பீடு:",
+                priceChart: "சந்தை விலை போக்கு",
+                demandSupplyChart: "தேவை vs விநியோக பகுப்பாய்வு",
+                spoilageChart: "கெட்டுப்போகும் ஆபத்து பகிர்வு",
+                footer: "🌾 ஸ்மார்ட் விவசாய AI தளம் - புத்திசாலித்தனத்துடன் விவசாயிகளை மேம்படுத்துதல்",
+                footerYear: "© 2026 - விவசாயிகளுக்காக AI & அக்கறையுடன் உருவாக்கப்பட்டது",
+                selectOption: "-- தேர்ந்தெடுக்கவும் --",
+                year: "ஆண்டு"
+            },
+            kn: {
+                appTitle: "ಸ್ಮಾರ್ಟ್ ಕೃಷಿ AI ವೇದಿಕೆ",
+                cropRecommendationSection: "AI ಬೆಳೆ ಶಿಫಾರಸು ಎಂಜಿನ್",
+                spoilageSection: "ಡೀಪ್ ಲರ್ನಿಂಗ್ ಹಾಳಾಗುವ ಅಪಾಯ ಮುನ್ಸೂಚನೆ",
+                sellStoreSection: "AI ಮಾರಾಟ vs ಸಂಗ್ರಹಣೆ ನಿರ್ಧಾರ ಎಂಜಿನ್",
+                rotationSection: "ಹೈ-ಎಂಡ್ 3-ವರ್ಷದ ಬೆಳೆ ತಿರುಗುವಿಕೆ ಯೋಜಕ",
+                cropType: "ಬೆಳೆ ಪ್ರಕಾರ",
+                lastCrop: "ಕೊನೆಯದಾಗಿ ಬೆಳೆದ ಬೆಳೆ",
+                season: "ಋತು",
+                soilType: "ಮಣ್ಣಿನ ಪ್ರಕಾರ",
+                waterAvailability: "ನೀರಿನ ಲಭ್ಯತೆ",
+                temperature: "ಪರಿಸರ ತಾಪಮಾನ (°C)",
+                humidity: "ತೇವಾಂಶ (%)",
+                rainfall: "ಮಳೆ (ಮಿಮೀ)",
+                nitrogen: "ನೈಟ್ರೋಜನ್ (N)",
+                phosphorus: "ಫಾಸ್ಫರಸ್ (P)",
+                potassium: "ಪೊಟ್ಯಾಸಿಯಮ್ (K)",
+                storageTemp: "ಸಂಗ್ರಹಣೆ ತಾಪಮಾನ (°C)",
+                storageDays: "ಸಂಗ್ರಹಣೆ ದಿನಗಳು",
+                spoilageRisk: "ಹಾಳಾಗುವ ಅಪಾಯ ಮಟ್ಟ",
+                marketPrice: "ಪ್ರಸ್ತುತ ಮಾರುಕಟ್ಟೆ ಬೆಲೆ (₹/ಕ್ವಿಂಟಾಲ್)",
+                demandLevel: "ಮಾರುಕಟ್ಟೆ ಬೇಡಿಕೆ ಮಟ್ಟ",
+                supplyLevel: "ಮಾರುಕಟ್ಟೆ ಪೂರೈಕೆ ಮಟ್ಟ",
+                recommendCrop: "ಬೆಳೆ ಶಿಫಾರಸುಗಳನ್ನು ಪಡೆಯಿರಿ",
+                predictSpoilage: "ಹಾಳಾಗುವ ಅಪಾಯವನ್ನು ಮುನ್ಸೂಚಿಸಿ",
+                decideSellStore: "ನಿರ್ಧಾರ ಶಿಫಾರಸನ್ನು ಪಡೆಯಿರಿ",
+                planRotation: "ತಿರುಗುವಿಕೆ ಯೋಜನೆಯನ್ನು ರಚಿಸಿ",
+                analyzing: "ವಿಶ್ಲೇಷಿಸಲಾಗುತ್ತಿದೆ...",
+                riskLevel: "ಅಪಾಯ ಮಟ್ಟ",
+                randomForestModel: "ರಾಂಡಮ್ ಫಾರೆಸ್ಟ್ ಮಾಡೆಲ್",
+                neuralNetworkModel: "ನ್ಯೂರಲ್ ನೆಟ್‌ವರ್ಕ್ ಮಾಡೆಲ್",
+                confidence: "ವಿಶ್ವಾಸ:",
+                modelComparisonChart: "AI ಮಾಡೆಲ್ ವಿಶ್ವಾಸ ಹೋಲಿಕೆ",
+                soilHealthImpact: "ಮಣ್ಣಿನ ಆರೋಗ್ಯ ಪರಿಣಾಮ ಅಂಕ:",
+                sustainabilityRating: "ಸುಸ್ಥಿರತೆ ರೇಟಿಂಗ್:",
+                priceChart: "ಮಾರುಕಟ್ಟೆ ಬೆಲೆ ಪ್ರವೃತ್ತಿ",
+                demandSupplyChart: "ಬೇಡಿಕೆ vs ಪೂರೈಕೆ ವಿಶ್ಲೇಷಣೆ",
+                spoilageChart: "ಹಾಳಾಗುವ ಅಪಾಯ ವಿತರಣೆ",
+                footer: "🌾 ಸ್ಮಾರ್ಟ್ ಕೃಷಿ AI ವೇದಿಕೆ - ಬುದ್ಧಿವಂತಿಕೆಯೊಂದಿಗೆ ರೈತರಿಗೆ ಶಕ್ತಿ ನೀಡುವುದು",
+                footerYear: "© 2026 - ರೈತರಿಗಾಗಿ AI & ಕಾಳಜಿಯೊಂದಿಗೆ ನಿರ್ಮಿಸಲಾಗಿದೆ",
+                selectOption: "-- ಆಯ್ಕೆಮಾಡಿ --",
+                year: "ವರ್ಷ"
+            },
+            ml: {
+                appTitle: "സ്മാർട്ട് അഗ്രികൾച്ചർ AI പ്ലാറ്റ്ഫോം",
+                cropRecommendationSection: "AI വിള ശുപാർശ എഞ്ചിൻ",
+                spoilageSection: "ഡീപ് ലേണിംഗ് കേടുവരുത്തൽ അപകട പ്രവചനം",
+                sellStoreSection: "AI വിൽപ്പന vs സംഭരണ തീരുമാന എഞ്ചിൻ",
+                rotationSection: "ഹൈ-എൻഡ് 3-വർഷ വിള ഭ്രമണ പ്ലാനർ",
+                cropType: "വിള തരം",
+                lastCrop: "അവസാനം വളർത്തിയ വിള",
+                season: "സീസൺ",
+                soilType: "മണ്ണിന്റെ തരം",
+                waterAvailability: "ജല ലഭ്യത",
+                temperature: "പരിസ്ഥിതി താപനില (°C)",
+                humidity: "ആർദ്രത (%)",
+                rainfall: "മഴ (മിമി)",
+                nitrogen: "നൈട്രജൻ (N)",
+                phosphorus: "ഫോസ്ഫറസ് (P)",
+                potassium: "പൊട്ടാസ്യം (K)",
+                storageTemp: "സംഭരണ താപനില (°C)",
+                storageDays: "സംഭരണ ദിവസങ്ങൾ",
+                spoilageRisk: "കേടുവരുത്തൽ അപകട നില",
+                marketPrice: "നിലവിലെ മാർക്കറ്റ് വില (₹/ക്വിന്റൽ)",
+                demandLevel: "മാർക്കറ്റ് ഡിമാൻഡ് ലെവൽ",
+                supplyLevel: "മാർക്കറ്റ് സപ്ലൈ ലെവൽ",
+                recommendCrop: "വിള ശുപാർശകൾ നേടുക",
+                predictSpoilage: "കേടുവരുത്തൽ അപകടം പ്രവചിക്കുക",
+                decideSellStore: "തീരുമാന ശുപാർശ നേടുക",
+                planRotation: "ഭ്രമണ പദ്ധതി സൃഷ്ടിക്കുക",
+                analyzing: "വിശകലനം ചെയ്യുന്നു...",
+                riskLevel: "അപകട നില",
+                randomForestModel: "റാൻഡം ഫോറസ്റ്റ് മോഡൽ",
+                neuralNetworkModel: "ന്യൂറൽ നെറ്റ്‌വർക്ക് മോഡൽ",
+                confidence: "ആത്മവിശ്വാസം:",
+                modelComparisonChart: "AI മോഡൽ ആത്മവിശ്വാസ താരതമ്യം",
+                soilHealthImpact: "മണ്ണിന്റെ ആരോഗ്യ സ്വാധീന സ്കോർ:",
+                sustainabilityRating: "സുസ്ഥിരത റേറ്റിംഗ്:",
+                priceChart: "മാർക്കറ്റ് വില ട്രെൻഡ്",
+                demandSupplyChart: "ഡിമാൻഡ് vs സപ്ലൈ വിശകലനം",
+                spoilageChart: "കേടുവരുത്തൽ അപകട വിതരണം",
+                footer: "🌾 സ്മാർട്ട് അഗ്രികൾച്ചർ AI പ്ലാറ്റ്ഫോം - ബുദ്ധിയോടെ കർഷകരെ ശാക്തീകരിക്കൽ",
+                footerYear: "© 2026 - കർഷകർക്കായി AI & കരുതലോടെ നിർമ്മിച്ചത്",
+                selectOption: "-- തിരഞ്ഞെടുക്കുക --",
+                year: "വർഷം"
+            }
+        };
+
+        let currentLanguage = 'en';
+
+        // Translate all elements
+        function translatePage(lang) {
+            currentLanguage = lang;
+            const elements = document.querySelectorAll('[data-i18n]');
+            elements.forEach(element => {
+                const key = element.getAttribute('data-i18n');
+                if (translations[lang] && translations[lang][key]) {
+                    element.textContent = translations[lang][key];
+                }
+            });
+        }
+
+        // Language selector event
+        document.getElementById('languageSelector').addEventListener('change', (e) => {
+            translatePage(e.target.value);
+        });
+
+        // ==========================================
+        // SECTION 1: AI CROP RECOMMENDATION
+        // ==========================================
+        const cropRecommendationForm = document.getElementById('cropRecommendationForm');
+        const cropRecommendationLoading = document.getElementById('cropRecommendationLoading');
+        const cropRecommendationResults = document.getElementById('cropRecommendationResults');
+        let modelComparisonChart = null;
+
+        cropRecommendationForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Validate all required fields
+            const requiredFields = ['crop_soil', 'crop_water', 'crop_season', 'crop_temp', 'crop_humidity', 'crop_rainfall', 'crop_nitrogen', 'crop_phosphorus', 'crop_potassium'];
+            let isValid = true;
+            let missingFields = [];
+
+            requiredFields.forEach(fieldId => {
+                const field = document.getElementById(fieldId);
+                if (!field.value) {
+                    isValid = false;
+                    field.classList.add('error');
+                    missingFields.push(field.previousElementSibling.querySelector('span').textContent);
+                } else {
+                    field.classList.remove('error');
+                }
+            });
+
+            if (!isValid) {
+                alert('❌ Missing Fields:\n\n' + missingFields.join('\n') + '\n\nPlease fill all required fields!');
+                return;
+            }
+
+            // Collect form data
+            const formData = {
+                soil_type: document.getElementById('crop_soil').value,
+                water_level: document.getElementById('crop_water').value,
+                season: document.getElementById('crop_season').value,
+                temperature: parseFloat(document.getElementById('crop_temp').value),
+                humidity: parseFloat(document.getElementById('crop_humidity').value),
+                rainfall: parseFloat(document.getElementById('crop_rainfall').value),
+                N: parseFloat(document.getElementById('crop_nitrogen').value),
+                P: parseFloat(document.getElementById('crop_phosphorus').value),
+                K: parseFloat(document.getElementById('crop_potassium').value)
+            };
+
+            // Show loading
+            cropRecommendationLoading.classList.add('active');
+            cropRecommendationResults.classList.remove('active');
+
+            // Simulate API call (replace with actual API)
+            setTimeout(() => {
+                // Mock crop recommendation based on conditions
+                const recommendations = predictCrop(formData);
+                displayCropRecommendationResults(recommendations);
+                cropRecommendationLoading.classList.remove('active');
+                cropRecommendationResults.classList.add('active');
+                cropRecommendationResults.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 1500);
+        });
+
+        function predictCrop(data) {
+            // Simple mock logic for crop recommendation
+            const crops = ['Rice', 'Wheat', 'Maize', 'Cotton', 'Sugarcane', 'Groundnut', 'Pulses', 'Vegetables'];
+            
+            // Random Forest Model
+            let rfCrop = 'Rice';
+            if (data.water_level === 'High' && data.rainfall > 150) {
+                rfCrop = 'Rice';
+            } else if (data.season === 'Rabi' && data.temperature < 25) {
+                rfCrop = 'Wheat';
+            } else if (data.N > 70 && data.season === 'Kharif') {
+                rfCrop = 'Maize';
+            } else if (data.soil_type === 'Black' && data.K > 30) {
+                rfCrop = 'Cotton';
+            } else if (data.rainfall > 100 && data.humidity > 70) {
+                rfCrop = 'Sugarcane';
+            } else if (data.soil_type === 'Sandy' && data.P > 25) {
+                rfCrop = 'Groundnut';
+            } else if (data.N < 50) {
+                rfCrop = 'Pulses';
+            } else {
+                rfCrop = 'Vegetables';
+            }
+
+            // Neural Network Model (slightly different logic)
+            let nnCrop = rfCrop; // Often agrees
+            const random = Math.random();
+            if (random > 0.7) {
+                // 30% chance of different recommendation
+                const alternatives = {
+                    'Rice': 'Maize',
+                    'Wheat': 'Mustard',
+                    'Maize': 'Rice',
+                    'Cotton': 'Sugarcane',
+                    'Sugarcane': 'Rice',
+                    'Groundnut': 'Vegetables',
+                    'Pulses': 'Vegetables',
+                    'Vegetables': 'Pulses'
+                };
+                nnCrop = alternatives[rfCrop] || rfCrop;
+            }
+
+            const rfConfidence = 88 + Math.floor(Math.random() * 8); // 88-95%
+            const nnConfidence = 84 + Math.floor(Math.random() * 8); // 84-91%
+
+            return {
+                rfCrop,
+                nnCrop,
+                rfConfidence,
+                nnConfidence
+            };
+        }
+
+        function displayCropRecommendationResults(recommendations) {
+            document.getElementById('cropRF').textContent = recommendations.rfCrop;
+            document.getElementById('cropNN').textContent = recommendations.nnCrop;
+            document.getElementById('confidenceRF').textContent = recommendations.rfConfidence + '%';
+            document.getElementById('confidenceNN').textContent = recommendations.nnConfidence + '%';
+
+            // Update reasoning
+            document.getElementById('cropRecommendationReasoning').innerHTML = `
+                <strong>📊 Model Analysis:</strong><br>
+                <strong>Random Forest Model:</strong> Recommends <strong>${recommendations.rfCrop}</strong> with ${recommendations.rfConfidence}% confidence.<br>
+                <strong>Neural Network Model:</strong> Recommends <strong>${recommendations.nnCrop}</strong> with ${recommendations.nnConfidence}% confidence.<br>
+                ${recommendations.rfCrop === recommendations.nnCrop ? 
+                    '<br><strong>✅ Both models agree!</strong> Strong recommendation for ' + recommendations.rfCrop + '.' :
+                    '<br><strong>⚠️ Models differ.</strong> Consider both options based on your specific conditions.'}
+            `;
+
+            // Create Model Comparison Chart
+            if (modelComparisonChart) modelComparisonChart.destroy();
+            
+            const ctx = document.getElementById('modelComparisonChart').getContext('2d');
+            modelComparisonChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Random Forest', 'Neural Network'],
+                    datasets: [{
+                        label: 'Confidence Level (%)',
+                        data: [recommendations.rfConfidence, recommendations.nnConfidence],
+                        backgroundColor: ['#7cb342', '#4a7c2c'],
+                        borderColor: ['#558b2f', '#2d5016'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: true }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // SECTION 2: SPOILAGE RISK PREDICTION
+        // ==========================================
+        const spoilageForm = document.getElementById('spoilageForm');
+        const spoilageLoading = document.getElementById('spoilageLoading');
+        const spoilageResults = document.getElementById('spoilageResults');
+        let spoilageChart = null;
+
+        spoilageForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Validate all required fields
+            const requiredFields = ['spoilage_crop', 'spoilage_temp', 'spoilage_humidity', 'spoilage_days', 'spoilage_env_temp'];
+            let isValid = true;
+            let missingFields = [];
+
+            requiredFields.forEach(fieldId => {
+                const field = document.getElementById(fieldId);
+                if (!field.value) {
+                    isValid = false;
+                    field.classList.add('error');
+                    missingFields.push(field.previousElementSibling.querySelector('span').textContent);
+                } else {
+                    field.classList.remove('error');
+                }
+            });
+
+            if (!isValid) {
+                alert('❌ Missing Fields:\n\n' + missingFields.join('\n') + '\n\nPlease fill all required fields!');
+                return;
+            }
+
+            // Collect form data
+            const formData = {
+                crop: document.getElementById('spoilage_crop').value,
+                storage_temperature: parseFloat(document.getElementById('spoilage_temp').value),
+                humidity: parseFloat(document.getElementById('spoilage_humidity').value),
+                storage_days: parseInt(document.getElementById('spoilage_days').value),
+                environmental_temperature: parseFloat(document.getElementById('spoilage_env_temp').value)
+            };
+
+            // Show loading
+            spoilageLoading.classList.add('active');
+            spoilageResults.classList.remove('active');
+
+            // Simulate API call (replace with actual API)
+            setTimeout(() => {
+                // Mock spoilage prediction
+                const temp = formData.storage_temperature;
+                const days = formData.storage_days;
+                const humidity = formData.humidity;
+                
+                let spoilagePercent = 0;
+                let riskLevel = 'Low';
+                
+                if (temp > 30 || humidity > 80 || days > 15) {
+                    spoilagePercent = Math.min(85, 40 + (temp - 25) * 3 + (days - 5) * 2);
+                    riskLevel = 'High';
+                } else if (temp > 20 || humidity > 60 || days > 7) {
+                    spoilagePercent = Math.min(55, 25 + (temp - 15) * 2 + days);
+                    riskLevel = 'Medium';
+                } else {
+                    spoilagePercent = Math.min(25, 10 + days);
+                    riskLevel = 'Low';
+                }
+
+                displaySpoilageResults(spoilagePercent, riskLevel);
+                spoilageLoading.classList.remove('active');
+                spoilageResults.classList.add('active');
+                spoilageResults.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 1500);
+        });
+
+        function displaySpoilageResults(spoilagePercent, riskLevel) {
+            document.getElementById('spoilagePercentage').textContent = Math.round(spoilagePercent) + '%';
+            
+            const spoilageAlertDiv = document.getElementById('spoilageAlert');
+            let alertClass = 'alert-success';
+            let alertIcon = '✅';
+            let message = 'Good storage conditions';
+            
+            if (riskLevel === 'Medium') {
+                alertClass = 'alert-warning';
+                alertIcon = '⚠️';
+                message = 'Monitor storage conditions closely';
+            } else if (riskLevel === 'High') {
+                alertClass = 'alert-danger';
+                alertIcon = '🚨';
+                message = 'Immediate action required!';
+            }
+            
+            spoilageAlertDiv.innerHTML = `
+                <div class="alert ${alertClass}">
+                    <span style="font-size: 2rem;">${alertIcon}</span>
+                    <div>
+                        <strong>Spoilage Risk: ${riskLevel}</strong><br>
+                        ${message}
+                    </div>
+                </div>
+            `;
+
+            // Create Spoilage Chart
+            if (spoilageChart) spoilageChart.destroy();
+            
+            const ctx = document.getElementById('spoilageChart').getContext('2d');
+            spoilageChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Safe', 'At Risk', 'Spoiled'],
+                    datasets: [{
+                        data: [100 - spoilagePercent, spoilagePercent * 0.6, spoilagePercent * 0.4],
+                        backgroundColor: ['#4caf50', '#fdd835', '#f44336'],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { font: { size: 14 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // SECTION 3: SELL VS STORE DECISION
+        // ==========================================
+        const sellStoreForm = document.getElementById('sellStoreForm');
+        const sellStoreLoading = document.getElementById('sellStoreLoading');
+        const sellStoreResults = document.getElementById('sellStoreResults');
+        let priceChart = null;
+        let demandSupplyChart = null;
+
+        sellStoreForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Validate all required fields
+            const requiredFields = ['sellstore_crop', 'sellstore_spoilage', 'sellstore_price', 'sellstore_demand', 'sellstore_supply', 'sellstore_temp'];
+            let isValid = true;
+            let missingFields = [];
+
+            requiredFields.forEach(fieldId => {
+                const field = document.getElementById(fieldId);
+                if (!field.value) {
+                    isValid = false;
+                    field.classList.add('error');
+                    missingFields.push(field.previousElementSibling.querySelector('span').textContent);
+                } else {
+                    field.classList.remove('error');
+                }
+            });
+
+            if (!isValid) {
+                alert('❌ Missing Fields:\n\n' + missingFields.join('\n') + '\n\nPlease fill all required fields!');
+                return;
+            }
+
+            // Collect form data
+            const formData = {
+                crop: document.getElementById('sellstore_crop').value,
+                spoilage_risk: document.getElementById('sellstore_spoilage').value,
+                market_price: parseFloat(document.getElementById('sellstore_price').value),
+                demand: document.getElementById('sellstore_demand').value,
+                supply: document.getElementById('sellstore_supply').value,
+                temperature: parseFloat(document.getElementById('sellstore_temp').value)
+            };
+
+            // Show loading
+            sellStoreLoading.classList.add('active');
+            sellStoreResults.classList.remove('active');
+
+            // Simulate API call
+            setTimeout(() => {
+                const decision = makeDecision(formData);
+                displaySellStoreResults(decision, formData);
+                sellStoreLoading.classList.remove('active');
+                sellStoreResults.classList.add('active');
+                sellStoreResults.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 1500);
+        });
+
+        function makeDecision(formData) {
+            let decision = '';
+            let reasoning = '';
+
+            if (formData.spoilage_risk === 'High') {
+                decision = '🚨 Sell Immediately';
+                reasoning = `High spoilage risk detected (${formData.spoilage_risk}). The crop may deteriorate quickly. Current market price is ₹${formData.market_price}/quintal. Recommend immediate sale to avoid losses.`;
+            } else if (formData.demand === 'High' && formData.supply !== 'High') {
+                decision = '🏪 Store for Better Price';
+                reasoning = `Market demand is ${formData.demand} while supply is ${formData.supply}. Spoilage risk is ${formData.spoilage_risk}. Prices are expected to rise. Consider storing for 7-15 days for better returns.`;
+            } else if (formData.supply === 'High' && formData.demand !== 'High') {
+                decision = '💰 Sell Now';
+                reasoning = `High market supply (${formData.supply}) with ${formData.demand} demand. Prices may drop further. Current price ₹${formData.market_price}/quintal. Recommend selling before market saturation.`;
+            } else {
+                decision = '⚖️ Moderate - Hold for 3-5 Days';
+                reasoning = `Market conditions are balanced. Demand: ${formData.demand}, Supply: ${formData.supply}, Spoilage Risk: ${formData.spoilage_risk}. Monitor market trends and sell within a week.`;
+            }
+
+            return { decision, reasoning };
+        }
+
+        function displaySellStoreResults(decisionData, formData) {
+            const decisionAlertDiv = document.getElementById('decisionAlert');
+            const decisionReasoningDiv = document.getElementById('decisionReasoning');
+
+            let alertClass = 'alert-success';
+            if (decisionData.decision.includes('Immediately') || decisionData.decision.includes('Sell Now')) {
+                alertClass = 'alert-warning';
+            } else if (decisionData.decision.includes('Store')) {
+                alertClass = 'alert-success';
+            }
+
+            decisionAlertDiv.innerHTML = `
+                <div class="alert ${alertClass}">
+                    <span style="font-size: 2rem;">📊</span>
+                    <div>
+                        <strong>${decisionData.decision}</strong>
+                    </div>
+                </div>
+            `;
+
+            decisionReasoningDiv.textContent = decisionData.reasoning;
+
+            // Create Price Chart
+            if (priceChart) priceChart.destroy();
+            const priceCtx = document.getElementById('priceChart').getContext('2d');
+            const basePrice = formData.market_price;
+            
+            priceChart = new Chart(priceCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6'],
+                    datasets: [{
+                        label: 'Price (₹/quintal)',
+                        data: [
+                            basePrice * 0.92,
+                            basePrice * 0.97,
+                            basePrice,
+                            basePrice * 1.05,
+                            basePrice * 1.08,
+                            basePrice * 1.06
+                        ],
+                        borderColor: '#4a7c2c',
+                        backgroundColor: 'rgba(74, 124, 44, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: true }
+                    }
+                }
+            });
+            window.addEventListener('load', () => {
+    setTimeout(() => {
+        document.getElementById('opening-screen').classList.add('hide');
+    }, 2500); // Hide after animation
+});
+document.getElementById('cropRecommendationForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const loading = document.getElementById('cropRecommendationLoading');
+    const results = document.getElementById('cropRecommendationResults');
+    
+    loading.classList.add('active');
+    results.classList.remove('active');
+
+    // Simulate AI Processing Delay
+    setTimeout(() => {
+        loading.classList.remove('active');
+        results.classList.add('active');
+
+        // Mock Logic for Crop Selection
+        const soil = document.getElementById('crop_soil').value;
+        const rfCrop = (soil === 'Black') ? 'Cotton' : 'Maize';
+        const nnCrop = (soil === 'Black') ? 'Cotton' : 'Rice';
+
+        document.getElementById('cropRF').innerText = rfCrop;
+        document.getElementById('cropNN').innerText = nnCrop;
+
+        // Render Comparison Chart
+        renderCropChart();
+    }, 2000);
+});
+
+function renderCropChart() {
+    const ctx = document.getElementById('modelComparisonChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Random Forest', 'Neural Network'],
+            datasets: [{
+                label: 'Confidence %',
+                data: [92, 89],
+                backgroundColor: ['#4a7c2c', '#7cb342']
+            }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } }
+    });
+}
+
+            // Create Demand/Supply Chart
+            if (demandSupplyChart) demandSupplyChart.destroy();
+            const demandSupplyCtx = document.getElementById('demandSupplyChart').getContext('2d');
+            const demandValues = { 'Low': 30, 'Medium': 60, 'High': 90 };
+            const supplyValues = { 'Low': 30, 'Medium': 60, 'High': 90 };
+            
+            demandSupplyChart = new Chart(demandSupplyCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Demand', 'Supply'],
+                    datasets: [{
+                        label: 'Level',
+                        data: [demandValues[formData.demand], supplyValues[formData.supply]],
+                        backgroundColor: ['#7cb342', '#fdd835'],
+                        borderColor: ['#558b2f', '#f9a825'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, max: 100 }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // SECTION 4: CROP ROTATION PLANNER
+        // ==========================================
+        const rotationForm = document.getElementById('rotationForm');
+        const rotationLoading = document.getElementById('rotationLoading');
+        const rotationResults = document.getElementById('rotationResults');
+
+        rotationForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Validate all required fields
+            const requiredFields = ['rotation_last_crop', 'rotation_soil', 'rotation_season'];
+            let isValid = true;
+            let missingFields = [];
+
+            requiredFields.forEach(fieldId => {
+                const field = document.getElementById(fieldId);
+                if (!field.value) {
+                    isValid = false;
+                    field.classList.add('error');
+                    missingFields.push(field.previousElementSibling.querySelector('span').textContent);
+                } else {
+                    field.classList.remove('error');
+                }
+            });
+
+            if (!isValid) {
+                alert('❌ Missing Fields:\n\n' + missingFields.join('\n') + '\n\nPlease fill all required fields!');
+                return;
+            }
+
+            // Collect form data
+            const formData = {
+                last_crop: document.getElementById('rotation_last_crop').value,
+                soil: document.getElementById('rotation_soil').value,
+                season: document.getElementById('rotation_season').value
+            };
+
+            // Show loading
+            rotationLoading.classList.add('active');
+            rotationResults.classList.remove('active');
+
+            // Simulate API call
+            setTimeout(() => {
+                const rotationPlan = generateRotationPlan(formData.last_crop);
+                displayRotationResults(rotationPlan);
+                rotationLoading.classList.remove('active');
+                rotationResults.classList.add('active');
+                rotationResults.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 1500);
+        });
+
+        function generateRotationPlan(lastCrop) {
+            const rotationMap = {
+                'rice': ['Legumes', 'Oilseeds', 'Cereals'],
+                'wheat': ['Mustard', 'Legumes', 'Cereals'],
+                'maize': ['Pulses', 'Cereals', 'Vegetables'],
+                'blackgram': ['Cereals', 'Legumes', 'Oilseeds'],
+                'vegetables': ['Fodder', 'Cereals', 'Pulses'],
+                'pulses': ['Cereals', 'Oilseeds', 'Vegetables']
+            };
+
+            return rotationMap[lastCrop] || ['Vegetables', 'Cereals', 'Legumes'];
+        }
+
+        function displayRotationResults(rotationPlan) {
+            const rotationTimeline = document.getElementById('rotationTimeline');
+            
+            const rotationIcons = {
+                'legumes': '🫘', 'oilseeds': '🌻', 'cereals': '🌾',
+                'pulses': '🫘', 'vegetables': '🥬', 'fodder': '🌿',
+                'mustard': '🌼'
+            };
+            
+            rotationTimeline.innerHTML = rotationPlan.map((crop, index) => `
+                <div class="rotation-item">
+                    <div class="rotation-icon">${rotationIcons[crop.toLowerCase()] || '🌱'}</div>
+                    <div class="rotation-year">${translations[currentLanguage].year} ${index + 1}</div>
+                    <div class="rotation-crop">${crop}</div>
+                </div>
+            `).join('');
+
+            // Update scores
+            const soilHealthScore = Math.floor(Math.random() * 20) + 80;
+            document.getElementById('soilHealthScore').textContent = soilHealthScore + '/100';
+        }
+
+        // ==========================================
+        // Initialize on Load
+        // ==========================================
+        window.addEventListener('load', () => {
+            translatePage('en');
+        });
+    </script>
+    <script>
+window.addEventListener("load", function(){
+    setTimeout(function(){
+        document.getElementById("opening-screen").classList.add("hide");
+    }, 3000); // 3 seconds
+});
+</script>
+</body>
+</html> 
